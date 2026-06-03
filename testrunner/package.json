@@ -1,0 +1,30 @@
+{
+  "name": "testrunner",
+  "version": "1.0.0",
+  "description": "Automatización E2E para Chicken Moto ERP",
+  "main": "index.js",
+  "scripts": {
+    "test": "npx playwright test",
+    "test:ui": "npx playwright test --ui",
+    "test:report": "npx playwright show-report",
+    "send-report": "node scripts/sendReport.js",
+    "panel": "node server.js"
+  },
+  "keywords": [
+    "playwright",
+    "automation",
+    "e2e"
+  ],
+  "author": "Antigravity",
+  "license": "ISC",
+  "devDependencies": {
+    "@playwright/test": "^1.40.0",
+    "artillery": "^2.0.32",
+    "cors": "^2.8.6",
+    "dotenv": "^16.3.1",
+    "express": "^5.2.1",
+    "nodemailer": "^6.9.7",
+    "os-utils": "^0.0.14",
+    "pdfkit": "^0.18.0"
+  }
+}

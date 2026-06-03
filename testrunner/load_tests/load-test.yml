@@ -1,0 +1,26 @@
+config:
+  target: "http://localhost:8000"
+  phases:
+    - duration: 30
+      arrivalRate: 2
+      name: "Warm up"
+    - duration: 60
+      arrivalRate: 5
+      maxVusers: "{{ $processEnvironment.STRESS_USERS }}"
+      name: "Sustained load"
+  plugins:
+    metrics-by-endpoint: {}
+scenarios:
+  - name: "Health check and Auth load"
+    flow:
+      - get:
+          url: "/api/v1/auth/health/" # Cambia a un endpoint público o de salud real que tengas
+          capture:
+            - json: "$.status"
+              as: "status"
+      # Aquí puedes añadir endpoints para estresar, ej: login
+      # - post:
+      #     url: "/api/v1/auth/login/"
+      #     json:
+      #       username: "admin"
+      #       password: "123"
