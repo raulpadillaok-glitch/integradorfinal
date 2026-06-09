@@ -11,6 +11,8 @@ const PORT = 4000;
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+// Servir el reporte HTML de Playwright directamente
+app.use('/report', express.static(path.join(__dirname, 'playwright-report')));
 
 // Almacén de clientes SSE para logs
 let logClients = [];
@@ -91,7 +93,7 @@ function runCommand(command, args, cwdStr) {
 
 // Ruta para ejecutar las pruebas
 app.post('/api/run-tests', async (req, res) => {
-  const { email, runHeaded, runE2e, runNonFunc, runStress, stressUsers, runUnitBackend, specificTests } = req.body;
+  const { email, runHeaded, runSequential, runE2e, runNonFunc, runStress, stressUsers, runUnitBackend, specificTests } = req.body;
   
   if (!email) {
     return res.status(400).json({ error: 'El correo electrónico es requerido.' });
@@ -120,6 +122,11 @@ app.post('/api/run-tests', async (req, res) => {
     
     if (runHeaded) {
       playwrightArgs.push('--headed');
+    }
+
+    if (runSequential) {
+      broadcastLog('Modo Secuencial Activado (1 worker)', 'info');
+      playwrightArgs.push('--workers=1');
     }
 
     if (specificTests && specificTests.length > 0) {

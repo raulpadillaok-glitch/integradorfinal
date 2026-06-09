@@ -5,6 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "npx playwright test",
+    "test:functional": "npx playwright test tests/functional",
+    "test:non-functional": "npx playwright test tests/non_functional",
     "test:ui": "npx playwright test --ui",
     "test:report": "npx playwright show-report",
     "send-report": "node scripts/sendReport.js",

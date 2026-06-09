@@ -33,3 +33,6 @@ react_frontend/node_modules/
 testrunner/node_modules/
 dist/
 build/
+testrunner/test-results/
+testrunner/playwright-report/
+testrunner.rar

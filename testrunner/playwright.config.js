@@ -13,9 +13,9 @@ module.exports = defineConfig({
   ],
   use: {
     baseURL: 'http://localhost:5173', // Vite/React frontend
-    trace: 'on-first-retry',
+    trace: 'on', // Obliga a guardar TODAS las interacciones, red, y pasos en el visor de trazas
     screenshot: 'on', // Siempre tomar screenshot
-    video: 'on-first-retry',
+    video: 'on', // Grabar video de cada prueba para auditoría visual
   },
 
   projects: [

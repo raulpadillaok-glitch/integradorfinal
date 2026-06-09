@@ -285,6 +285,14 @@
                         </div>
                     </label>
 
+                    <label class="checkbox-card" style="border-color: #a855f7;">
+                        <input type="checkbox" id="runSequential" checked>
+                        <div class="card-content">
+                            <h3 style="color: #c084fc;">Ejecución Secuencial (Uno por uno)</h3>
+                            <p>Ejecuta las pruebas una detrás de otra (desactívalo para correr todo en paralelo/de corrido).</p>
+                        </div>
+                    </label>
+
                     <label class="checkbox-card">
                         <input type="checkbox" id="runE2e" checked>
                         <div class="card-content">
@@ -361,6 +369,12 @@
                     <span id="btnText">Ejecutar Pruebas y Enviar Evidencia</span>
                 </button>
                 <div id="status-message"></div>
+
+                <a href="/report/index.html" target="_blank" style="text-decoration: none;">
+                    <button class="btn-advanced" style="margin-top: 1rem; border-color: var(--primary); color: var(--primary);">
+                        📊 Ver Último Reporte HTML Completo
+                    </button>
+                </a>
             </div>
 
             <!-- Columna Derecha: Telemetría -->
@@ -380,10 +394,18 @@
                 </div>
                 
                 <div style="margin-top: 2rem;">
-                    <h3 style="font-size: 1rem; color: var(--text-muted); border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">Consola de Ejecución en Vivo</h3>
-                    <div style="background: rgba(0,0,0,0.5); padding: 1rem; border-radius: 0.5rem; font-family: monospace; font-size: 0.85rem; color: #a3e635; height: 350px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.05);" id="console-log">
-                        > Sistema Inicializado...<br>
-                        > Esperando orden de ejecución...
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 0.5rem;">
+                        <h3 style="font-size: 1rem; color: var(--text-muted); margin: 0;">Consola de Ejecución en Vivo</h3>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <label style="font-size: 0.75rem; display: flex; alignItems: center; cursor: pointer;">
+                                <input type="checkbox" id="autoScroll" checked style="margin-right: 4px; width: auto; height: auto;"> Auto-Scroll
+                            </label>
+                            <button onclick="clearConsole()" style="background: rgba(255,255,255,0.1); border: 1px solid var(--border-color); color: white; border-radius: 4px; font-size: 0.75rem; cursor: pointer; padding: 0.2rem 0.5rem;">Limpiar</button>
+                            <button onclick="downloadLogs()" style="background: var(--primary); border: none; color: white; border-radius: 4px; font-size: 0.75rem; cursor: pointer; padding: 0.2rem 0.5rem;">Descargar</button>
+                        </div>
+                    </div>
+                    <div style="background: rgba(0,0,0,0.7); padding: 1rem; border-radius: 0.5rem; font-family: 'Consolas', monospace; font-size: 0.85rem; color: #a3e635; height: 350px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 0 10px rgba(0,0,0,0.5);" id="console-log">
+                        <span style="color: #60a5fa;">[Sistema]</span> Inicializado y listo...<br>
                     </div>
                 </div>
             </div>
@@ -407,8 +429,7 @@
             document.getElementById('ram-prog').value = data.ram;
         };
 
-        // Escuchar logs enviados desde el servidor (SSE customizado en el futuro o simple polling)
-        // Por ahora usamos la misma fuente SSE si decidimos enviar logs por ahí, o simplificamos
+        // Escuchar logs enviados desde el servidor
         const logSource = new EventSource('/api/logs');
         logSource.onmessage = function(event) {
             const data = JSON.parse(event.data);
@@ -417,12 +438,46 @@
 
         function addLog(msg, type = 'info') {
             const consoleDiv = document.getElementById('console-log');
-            let color = '#a3e635'; // verde
-            if(type === 'error') color = '#ef4444'; // rojo
+            const now = new Date();
+            const timeStr = String(now.getHours()).padStart(2, '0') + ':' + 
+                            String(now.getMinutes()).padStart(2, '0') + ':' + 
+                            String(now.getSeconds()).padStart(2, '0');
+
+            let color = '#a3e635'; // verde por defecto
+            if(type === 'error' || msg.includes('failed') || msg.includes('Error')) color = '#ef4444'; // rojo
             if(type === 'warn') color = '#fbbf24'; // amarillo
+
+            // Formateo especial para Playwright
+            let formattedMsg = msg.replace(/passed/g, '<b style="color:#10b981">passed</b>')
+                                  .replace(/failed/g, '<b style="color:#ef4444">failed</b>')
+                                  .replace(/ok/g, '<b style="color:#10b981">ok</b>');
+
+            const logLine = document.createElement('div');
+            logLine.style.marginBottom = '2px';
+            logLine.innerHTML = `<span style="color: #64748b;">[${timeStr}]</span> <span style="color:${color}">${formattedMsg}</span>`;
             
-            consoleDiv.innerHTML += `<br><span style="color:${color}">> ${msg}</span>`;
-            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+            consoleDiv.appendChild(logLine);
+
+            if (document.getElementById('autoScroll').checked) {
+                consoleDiv.scrollTop = consoleDiv.scrollHeight;
+            }
+        }
+
+        function clearConsole() {
+            document.getElementById('console-log').innerHTML = '';
+            addLog('Consola limpiada.', 'info');
+        }
+
+        function downloadLogs() {
+            const consoleDiv = document.getElementById('console-log');
+            const text = consoleDiv.innerText;
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `testrunner-logs-${new Date().getTime()}.txt`;
+            a.click();
+            window.URL.revokeObjectURL(url);
         }
 
         function toggleAdvanced() {
@@ -443,6 +498,7 @@
             const payload = {
                 email: email,
                 runHeaded: document.getElementById('runHeaded').checked,
+                runSequential: document.getElementById('runSequential').checked,
                 runE2e: document.getElementById('runE2e').checked,
                 runNonFunc: document.getElementById('runNonFunc').checked,
                 runStress: document.getElementById('runStress').checked,
